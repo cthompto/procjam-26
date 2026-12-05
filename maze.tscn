@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cb5ne8gesnx62"]
+
+[ext_resource type="Script" uid="uid://c2slhx0vddy70" path="res://maze.gd" id="1_dj01w"]
+
+[node name="Maze" type="Node3D" unique_id=1129700433]
+script = ExtResource("1_dj01w")
