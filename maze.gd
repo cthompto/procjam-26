@@ -1,10 +1,13 @@
-extends Node3D
+extends Node
 
-# must be odd numbers
-var w = 13
-var h = 13
-var m = [] # empty maze of all walls
-var c = {} # cells we're tracking
+signal generated(tilemap)
+
+var maze_width: int = 23
+var maze_height: int = 13
+var maze: Array = [] # empty maze of all walls
+var cells: Array = [] # cells we're tracking
+@onready var tilemap := $TileMapLayer
+
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -12,19 +15,18 @@ func _ready() -> void:
 
 
 func gen():
-	print(range(w))
-	for i in range(w): # go across
-		m.push_back([])
-		for j in range(h): # go down
-			m[i].push_back(true) # true=wall
-			
-	print(m)
-	
+	for i in range(maze_width): # go across
+		maze.push_back([])
+		for j in range(maze_height): # go down
+			maze[i].push_back(true) # true=wall
+
 	# start in a random spot
-	add_c(rndbi(0,(w-1)/2)*2+1,rndbi(1,(h-1)/2)*2+1)
-	m[c[1].x][c[1].y] = false
+	add_cell(randi_range(2,maze_width-2),randi_range(2,maze_height-2))
+	maze[cells[0].x][cells[0].y] = false
 	carve()
 	set_map_tiles()
+
+	generated.emit(tilemap)
 
 
 func carve():
@@ -37,87 +39,68 @@ func carve():
 	var op = [2,-2,2,-2]
 
 	# if the cell list isn't empty
-	while (c.size()>0): 
-		var cc = c[c.size()] # get the last cell
+	while (cells.size() > 0): 
+		var cell = cells[cells.size() - 1] # get the last cell in the list
 
 		# get a random list of dirs
-		var rd = get_rnd_dirs()
+		var dirs := [0,1,2,3]
+		dirs.shuffle()
 			
 		# check each direction
-		for d in rd:
+		for d in dirs:
 			# get the cell in that dir
-			var nx = cc.x+dx[d]
-			var ny = cc.y+dy[d]
+			var next_x = cell.x + dx[d]
+			var next_y = cell.y + dy[d]
 				
 			# if that cell is uncarved 
 			# and not an edge wall
-			if nx>=1 and nx<=w and ny>=1 and ny<=h and m[nx][ny]:    
+			if (
+				next_x>=1
+				and next_x<=maze_width-2
+				and next_y>=1
+				and next_y<=maze_height-2
+				and maze[next_x][next_y]
+			):    
 				# carve a path in that dir
-				m[cc.x+(dx[d]/2)][cc.y+(dy[d]/2)] = false
-				m[nx][ny] = false
+				maze[cell.x+(dx[d]/2)][cell.y+(dy[d]/2)] = false
+				maze[next_x][next_y] = false
 				# new cell goes on the list
-				add_c(nx,ny)
+				add_cell(next_x,next_y)
 				# if we found and carved a
 				# new path, we're good. no
 				# need to check other dirs
 				break
 
-			# if we checked that dir
-			# and couldn't use that dir,
-			# take the dir off the list
-			# and check the next dir
-			rd.erase(d)
+				# if we checked that dir
+				# and couldn't use that dir,
+				# take the dir off the list
+				# and check the next dir
+				dirs.erase(d)
 
-		# if we checked all dirs and
-		# couldn't find an open path
-		# to carve, we're done with
-		# that cell
-		if (rd.size()<1):
-			c.erase(cc)        
+			cells.erase(cell)
 
 
-# add a cell to the list of
-# cells we're working with
-func add_c(x,y):
-	var new_c = {}
-	new_c.x = x
-	new_c.y = y
-	c.push_back(new_c)
-
-
-# get a random \139\145\148\131 list
-func get_rnd_dirs():
-	var dirs = [1,2,3,4]
-	var rnd_dirs = []
-	for i in range(4):
-		var rnd_dir = rndbi(1,dirs.size())
-		rnd_dirs.push_back(dirs[rnd_dir])
-		dirs.erase(dirs[rnd_dir])
-	return rnd_dirs
+func add_cell(x,y):
+	cells.push_back(Vector2i(x,y))
 
 
 func set_map_tiles():
 	# maze border
-	for i in range(w+1): # top/bottom
-		mset(i,0,1)
-		mset(i,h+1,1) 
-	for j in range(h): # left/right
-		mset(0,j,1)
-		mset(w+1,j,1)
+	for i in range(maze_width): # top/bottom
+		set_cell_tile(i,0,1)
+		set_cell_tile(i,maze_height-1,1) 
+	for j in range(maze_height): # left/right
+		set_cell_tile(0,j,1)
+		set_cell_tile(maze_width-1,j,1)
 	
 	# maze tiles
-	for i in range(w):
-		for j in range(h):
-			if (m[i][j]):
-				mset(i,j,1)
+	for i in range(maze_width):
+		for j in range(maze_height):
+			if (maze[i][j]):
+				set_cell_tile(i,j,0)
 			else:
-				mset(i,j,2)
+				set_cell_tile(i,j,1)
 
 
-# random integer (h inclusive)
-func rndbi(l,h):
-	return floor(randi_range(0, h+1-l))+l
-
-
-func mset(x,y,i):
-	print(x,y,i)
+func set_cell_tile(x, y, i):
+	tilemap.set_cell(Vector2(x, y), 1, Vector2(i, 0))

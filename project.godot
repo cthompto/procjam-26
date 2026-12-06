@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="procjam26"
-run/main_scene="res://maze.tscn"
+run/main_scene="uid://dt5wee57rb1ky"
 config/features=PackedStringArray("4.7")
 config/icon="res://icon.svg"
 
